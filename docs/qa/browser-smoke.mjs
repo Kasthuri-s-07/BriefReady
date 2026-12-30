@@ -1,0 +1,18 @@
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
+const context=await browser.newContext({viewport:{width:1440,height:1000},permissions:['clipboard-read','clipboard-write']});
+const page=await context.newPage();const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message)});
+await page.goto('http://localhost:5173');await page.getByRole('button',{name:'Continue as guest'}).click();await page.getByRole('button',{name:'Analyze a sample'}).waitFor();await page.screenshot({path:'briefready-landing.png'});
+await page.getByRole('button',{name:'Analyze a sample'}).click();await page.getByRole('heading',{name:'E-commerce project review'}).waitFor();
+assert.equal(await page.getByRole('button',{name:/Confirmed 5/}).count(),1);
+await page.getByRole('button',{name:/“e-commerce website”/}).click();assert.equal(await page.locator('mark').textContent(),'e-commerce website');
+await page.screenshot({path:'briefready-review.png'});
+await page.getByRole('button',{name:'Edit',exact:true}).first().click();await page.getByRole('textbox',{name:'Edit requirement'}).fill('E-commerce website, revised');await page.getByRole('button',{name:'Done',exact:true}).click();
+await page.getByRole('checkbox',{name:/Mark E-commerce website, revised complete/}).check();
+await page.getByRole('button',{name:/Client questions/}).click();await page.getByRole('button',{name:'Record client decision'}).first().click();await page.getByRole('textbox',{name:'Client decision'}).fill('Initial scope is the listed confirmed deliverables.');await page.getByRole('button',{name:'Approve decision'}).click();
+await page.getByRole('button',{name:'Client replies',exact:true}).click();await page.getByLabel('Client response').fill('Use Stripe for payment processing.');await page.getByRole('button',{name:'Review reply'}).click();await page.getByRole('heading',{name:'Review proposed changes'}).waitFor();await page.getByRole('checkbox',{name:'Approve Stripe'}).check();await page.getByLabel('Resolve missing decision: Payment provider').check();await page.getByRole('button',{name:'Apply 1 selected changes'}).click();
+await page.getByRole('button',{name:'Draft brief',exact:true}).click();const draft=page.getByRole('textbox',{name:'Editable project brief'});assert.match(await draft.inputValue(),/Initial scope is the listed/);assert.match(await draft.inputValue(),/Payment provider: Stripe/);assert.match(await draft.inputValue(),/\[x\] E-commerce website, revised/);await draft.fill((await draft.inputValue())+'\n\nReviewer notes: verified.');await page.getByRole('button',{name:'Copy',exact:true}).click();assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Reviewer notes: verified/);
+await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Review',exact:true}).click();await page.screenshot({path:'briefready-mobile.png'});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+assert.deepEqual(errors,[]);console.log('Browser E2E passed: sample, highlight, edit, checklist, question resolution, reply reconciliation, brief edit/copy, mobile width.');
+await browser.close();

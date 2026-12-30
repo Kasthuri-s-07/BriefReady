@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import request from 'supertest';
+import {createApp} from '../src/app.ts';
+delete process.env.GEMINI_API_KEY;delete process.env.MONGODB_URI;
+const app=createApp();
+test('health and no-login core analyze',async()=>{const h=await request(app).get('/api/health');assert.equal(h.status,200);assert.equal(h.body.storageReady,false);const r=await request(app).post('/api/analyze').send({text:'Build a modern website with customer login.'});assert.equal(r.status,200);assert.equal(r.body.engine,'rules');assert.ok(r.body.requirements.length);});
+test('invalid input and malformed body rejected',async()=>{assert.equal((await request(app).post('/api/analyze').send({text:' '})).status,400);assert.equal((await request(app).post('/api/analyze').send({text:'x'.repeat(12001)})).status,400);assert.equal((await request(app).post('/api/analyze').send({text:123})).status,400);});
+test('privacy preview masks email',async()=>{const r=await request(app).post('/api/privacy').send({text:'Contact me at admin@example.com.'});assert.equal(r.status,200);assert.equal(r.body.count,1);assert.ok(!r.body.masked.includes('admin@example.com'));});
+test('optional storage fails explicitly when Atlas unavailable',async()=>{const r=await request(app).post('/api/briefs').send({});assert.equal(r.status,503);});

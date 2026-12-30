@@ -1,0 +1,9 @@
+export type Dimension='Business'|'Stakeholder'|'Functional'|'Technical'|'Regulatory'|'Operational'|'Process';
+export type Category='Overview'|'Objective'|'Feature'|'Deliverable'|'Exclusion'|'Responsibility'|'Timeline'|'Budget'|'Design'|'Technical'|'Acceptance'|'Constraint'|'Other';
+export type Candidate={quote:string; category:Category; ambiguity?:string; question?:string; start?:number; end?:number};
+export type Evidence={sourceId:string; quote:string; start:number; end:number};
+export type Requirement={id:string; text:string; category:Category; status:'confirmed'|'unclear'|'rejected'; modality:string; reason:string; evidence?:Evidence; question?:string; provenance:'source'|'user'; edited?:boolean; originalText?:string; resolved?:boolean};
+export type Gap={id:string; dimension:Dimension; title:string; question:string; risk:string; factors:number[]; options?:string[]; answer?:string};
+export type Question={id:string; targetId:string; text:string; priority:'Critical'|'High'|'Medium'; score:number; factors:number[]; options?:string[]; answer?:string};
+export type Source={id:string; text:string};
+export type Result={id:string; source:Source; domain:string; engine:'hybrid'|'rules'; notice:string; requirements:Requirement[]; gaps:Gap[]; questions:Question[]; risks:{name:string; level:string; detail:string}[]; deliverables:{id:string;text:string;done:boolean;sourceId:string;edited?:boolean}[]; rejectedCount:number; privacy:{count:number;types:string[]}; createdAt:string; revision:number; history?:Source[]};
